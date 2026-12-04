@@ -30,8 +30,8 @@ The crate list and workspace-wide checks live in the root
 [README.md](README.md); read it rather than restating it here. Every crate is
 `no_std`. `tc_asym_cipher` needs no allocator; `tc_rsa` turns its `alloc`
 feature on by default and keeps its fixed-width engines without it; the
-encodings always use `alloc` for their block buffers, and `tc_dh_key` and
-`tc_elgamal` for their integers.
+encodings always use `alloc` for their block buffers, and `tc_dh_key`,
+`tc_elgamal` and `tc_naccache_stern` for their integers.
 
 The crates follow Bouncy Castle's asymmetric classes and keep their names
 where they fit. `tc_asym_cipher` holds the contracts alone:
@@ -105,12 +105,26 @@ value outside `[2, p - 2]` and a message of 0. Encryption is constant time in
 the message and k, decryption in x and the message; the range checks of keys
 and ciphertexts are variable time.
 
+`tc_naccache_stern` holds Naccache-Stern encryption, after Bouncy Castle's
+`NaccacheSternEngine`, its two key classes and `NaccacheSternKeyPairGenerator`.
+The engine implements the `tc_asym_cipher` cipher traits for both keys, with
+`add_crypted_blocks` for the homomorphic addition. Decryption follows Bouncy
+Castle's current form, one exponentiation by the secret φ/σ per block and a
+public σ/pᵢ per small prime, and builds its tables from g^(φ/σ), which Bouncy
+Castle leaves as a TODO. Its block sizes are its own, not `tc_rsa`'s:
+decryption gives ⌈s / 8⌉ bytes for σ of s bits. Beyond Bouncy Castle,
+decryption `init` turns down small primes that are repeated, not odd primes, or
+divide both p − 1 and q − 1. Encryption is deterministic and constant time in
+the message, decryption in φ(n) and the message; key generation is variable
+time.
+
 Each crate but `tc_asym_cipher` has a `tests/documentation.rs` that requires
 its declarations to say "constant time" or "variable time", exactly one,
 matched without case and across wrapped lines. `tc_rsa`'s reads every file
 under `src` and holds every public function and every trait implementation
 with a method to it, in the implementation's doc or in each method's; the
-encodings', `tc_dh_key`'s and `tc_elgamal`'s read the files they name and the
+encodings', `tc_dh_key`'s, `tc_elgamal`'s and `tc_naccache_stern`'s read the
+files they name and the
 declarations they list. A mixed
 contract names one classification and describes the other part without the
 phrase, as "constant time in the input and the private key; the public
